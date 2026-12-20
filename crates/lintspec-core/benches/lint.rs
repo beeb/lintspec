@@ -1,8 +1,9 @@
 #![expect(clippy::unwrap_used)]
-use std::fs::File;
+use std::{fs::File, sync::LazyLock};
 
 use divan::{Bencher, black_box};
 use lintspec_core::{
+    interner::INTERNER,
     lint::{Validate as _, ValidationOptions, lint},
     parser::{Parse as _, ParsedDocument},
 };
@@ -17,6 +18,8 @@ const FILES: &[&str] = &[
 ];
 
 fn main() {
+    // interner is created once per process, we need to do it before we bench
+    LazyLock::force(&INTERNER);
     divan::main();
 }
 

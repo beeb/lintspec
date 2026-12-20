@@ -1,8 +1,14 @@
 #![expect(clippy::unwrap_used)]
-use std::fs::{self, File};
+use std::{
+    fs::{self, File},
+    sync::LazyLock,
+};
 
 use divan::{Bencher, black_box};
-use lintspec_core::parser::{Parse, ParsedDocument};
+use lintspec_core::{
+    interner::INTERNER,
+    parser::{Parse, ParsedDocument},
+};
 
 const FILES: &[&str] = &[
     "test-data/BasicSample.sol",
@@ -14,6 +20,8 @@ const FILES: &[&str] = &[
 ];
 
 fn main() {
+    // interner is created once per process, we need to do it before we bench
+    LazyLock::force(&INTERNER);
     divan::main();
 }
 
