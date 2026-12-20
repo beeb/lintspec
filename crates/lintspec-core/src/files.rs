@@ -55,7 +55,8 @@ pub fn find_sol_files<T: AsRef<Path>>(
             path: path.as_ref().to_path_buf(),
             err,
         })?;
-        if let Some(ext) = path.extension()
+        if path.is_file()
+            && let Some(ext) = path.extension()
             && ext != "sol"
         {
             // if users submit paths to non-solidity files, we ignore them
@@ -121,4 +122,28 @@ pub fn find_sol_files<T: AsRef<Path>>(
         files.sort_unstable();
     }
     Ok(files)
+}
+
+#[cfg(test)]
+mod tests {
+    use std::fs;
+
+    use temp_dir::TempDir;
+
+    use super::*;
+
+    #[test]
+    fn test_dir_with_dot() {
+        let d = TempDir::new().unwrap();
+        let dir = d.path().join("v0.8");
+        fs::create_dir(&dir).unwrap();
+        fs::write(dir.join("Foo.sol"), "").unwrap();
+        fs::write(d.path().join("foo.txt"), "").unwrap();
+        let files =
+            find_sol_files(&[dir.clone(), d.path().join("foo.txt")], &[], false, 1).unwrap();
+        assert_eq!(
+            files,
+            vec![dunce::canonicalize(dir.join("Foo.sol")).unwrap()]
+        );
+    }
 }
