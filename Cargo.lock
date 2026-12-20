@@ -2113,7 +2113,6 @@ dependencies = [
  "codspeed-divan-compat",
  "derive_more",
  "dunce",
- "fastrand",
  "fearless_simd",
  "fearless_simd_macros",
  "figment",
@@ -2133,7 +2132,6 @@ dependencies = [
  "thiserror",
  "thiserror-ext",
  "winnow 1.0.5",
- "zerocopy",
 ]
 
 [[package]]

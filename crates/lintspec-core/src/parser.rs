@@ -1,5 +1,10 @@
 //! Solidity parser interface
-use std::{collections::HashMap, io, path::Path};
+use std::{
+    collections::HashMap,
+    io,
+    path::Path,
+    sync::atomic::{AtomicU64, Ordering},
+};
 
 use crate::{
     definitions::{
@@ -24,10 +29,11 @@ pub mod solar;
 pub struct DocumentId(u64);
 
 impl DocumentId {
-    /// Generate a new random and unique document ID
+    /// Generate a new unique document ID
     #[must_use]
     pub fn new() -> Self {
-        DocumentId(fastrand::u64(..))
+        static NEXT: AtomicU64 = AtomicU64::new(1);
+        DocumentId(NEXT.fetch_add(1, Ordering::Relaxed))
     }
 }
 

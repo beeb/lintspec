@@ -27,7 +27,6 @@ derive_more = { version = "2.0.1", features = [
 divan = { package = "codspeed-divan-compat", version = "6.0.0" }
 dotenvy = "0.15.7"
 dunce = "1.0.5"
-fastrand = "2.3.0"
 fearless_simd = "1.0.0"
 fearless_simd_macros = "0.1.0"
 figment = { version = "0.10.19", features = ["env", "toml"] }
@@ -54,7 +53,6 @@ unsynn = { version = "0.3.0", default-features = false, features = [
   "proc_macro2",
 ] }
 winnow = { version = "1.0.2", default-features = false, features = ["ascii", "std"] }
-zerocopy = "0.8.27"
 
 [workspace.lints.clippy]
 allow_attributes = "warn"
