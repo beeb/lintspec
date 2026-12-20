@@ -1,7 +1,7 @@
 //! Parsing and validation of library definitions.
 use crate::{
     interner::{INTERNER, Symbol},
-    lint::{CheckAuthor, CheckNoticeAndDev, CheckTitle, ItemDiagnostics},
+    lint::{CheckNoticeAndDev, CheckTag, ItemDiagnostics, Tag},
     natspec::NatSpec,
 };
 
@@ -50,14 +50,16 @@ impl Validate for LibraryDefinition {
             span: self.span(),
             diags: vec![],
         };
-        CheckTitle::builder()
+        CheckTag::builder()
             .natspec(&self.natspec)
+            .tag(Tag::Title)
             .rule(opts.title)
             .span(&self.span)
             .build()
             .check_into(&mut out.diags);
-        CheckAuthor::builder()
+        CheckTag::builder()
             .natspec(&self.natspec)
+            .tag(Tag::Author)
             .rule(opts.author)
             .span(&self.span)
             .build()
