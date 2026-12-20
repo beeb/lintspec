@@ -1,4 +1,3 @@
-#![cfg(feature = "solar")]
 use lintspec_core::{
     config::{ContractRules, NoticeDevRules, Req, VariableConfig, WithParamsRules},
     lint::ValidationOptions,

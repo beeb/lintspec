@@ -77,7 +77,6 @@ impl Validate for LibraryDefinition {
 }
 
 #[cfg(test)]
-#[cfg(feature = "solar")]
 mod tests {
     use std::sync::LazyLock;
 

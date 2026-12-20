@@ -32,7 +32,7 @@ jobs:
       - name: cargo hack
         run: |
           cargo hack --rust-version -p lintspec-core check --feature-powerset
-          cargo hack --rust-version -p lintspec check --feature-powerset --at-least-one-of solar,slang
+          cargo hack --rust-version -p lintspec check --feature-powerset
 
   clippy:
     runs-on: ubuntu-latest

@@ -66,18 +66,6 @@ nix run nixpkgs#lintspec
 
 Head over to the [releases page](https://github.com/beeb/lintspec/releases)!
 
-### Legacy `slang` Backend
-
-Although the default parser backend is now the very fast [`solar`](https://github.com/paradigmxyz/solar), the legacy
-[`slang`](https://github.com/NomicFoundation/slang) parser is still available when installing with `cargo install`.
-
-```bash
-cargo install lintspec --no-default-features -F slang
-```
-
-This feature exposes an additional CLI flag `--skip-version-detection` which can help if `slang` doesn't support the
-version of Solidity you target. Note that enabling `slang` makes the program ~7x slower compared to the default.
-
 ## Usage
 
 ```text
@@ -241,11 +229,6 @@ Alternatively, in `Cargo.toml`:
 [dependencies]
 lintspec-core = "0.12.2"
 ```
-
-### Feature flags
-
-- `solar`: enables the `solar_parse` parser backend (default)
-- `slang`: enables the `slang_solidity` parser backend
 
 ## Credits
 

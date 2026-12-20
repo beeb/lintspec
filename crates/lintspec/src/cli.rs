@@ -1,5 +1,4 @@
 use std::{
-    collections::HashMap,
     env,
     error::Error,
     fs::{self, File},
@@ -20,20 +19,8 @@ use lintspec_core::{
     definitions::{ContractType, ItemType},
     files::find_sol_files,
     lint::{FileDiagnostics, ItemDiagnostics, ValidationOptions, lint},
-    parser::Parse as _,
+    parser::{Parse as _, solar::SolarParser},
 };
-
-#[cfg(feature = "slang")]
-use lintspec_core::parser::slang::SlangParser;
-
-#[cfg(feature = "solar")]
-use lintspec_core::parser::solar::SolarParser;
-
-#[cfg(not(feature = "slang"))]
-const VERSION: &str = env!("CARGO_PKG_VERSION");
-
-#[cfg(feature = "slang")]
-const VERSION: &str = concat!(env!("CARGO_PKG_VERSION"), "-slang");
 
 #[derive(Subcommand, Debug, Clone)]
 pub enum Commands {
@@ -53,7 +40,7 @@ pub enum Commands {
 }
 
 #[derive(Parser, Debug, Clone)]
-#[command(version = VERSION, about, long_about = None)]
+#[command(version, about, long_about = None)]
 #[non_exhaustive]
 pub struct Args {
     /// One or more paths to files and folders to analyze
@@ -104,16 +91,6 @@ pub struct Args {
     /// Defaults to 4 for a good balance of parallelism and synchronization overhead.
     #[arg(short = 'n', long, name = "THREADS")]
     pub parallel: Option<usize>,
-
-    /// Skip the detection of the Solidity version from pragma statements and use the latest supported version.
-    ///
-    /// This is useful to speed up parsing slightly, or if the Solidity version is newer than the latest version
-    /// supported by the parser.
-    ///
-    /// Can be set with `--skip-version-detection` (means true), `--skip-version-detection=true` or `--skip-version-detection=false`.
-    #[cfg(feature = "slang")]
-    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
-    pub skip_version_detection: Option<bool>,
 
     /// Ignore `@title` for these items (can be used more than once)
     #[arg(long, value_enum)]
@@ -361,11 +338,6 @@ pub fn read_config(args: Args) -> Result<Config, Box<figment::Error>> {
     if let Some(exit_zero) = args.exit_zero {
         config.output.exit_zero = exit_zero;
     }
-    // parser
-    #[cfg(feature = "slang")]
-    if let Some(skip_version_detection) = args.skip_version_detection {
-        config.lintspec.skip_version_detection = skip_version_detection;
-    }
     // natspec config
     if let Some(inheritdoc) = args.inheritdoc {
         config.lintspec.inheritdoc = inheritdoc;
@@ -421,14 +393,7 @@ pub fn run(config: &Config) -> Result<RunResult, Box<dyn Error>> {
     // lint all the requested Solidity files
     let options: ValidationOptions = config.into();
 
-    #[cfg_attr(all(feature = "slang", feature = "slang"), expect(unused_variables))]
-    #[cfg(feature = "solar")]
     let parser = SolarParser::default();
-
-    #[cfg(feature = "slang")]
-    let parser = SlangParser::builder()
-        .skip_version_detection(config.lintspec.skip_version_detection)
-        .build();
 
     let threads = if config.lintspec.parallel == 0 {
         available_parallelism().map_or(1, NonZero::get)
@@ -523,12 +488,8 @@ pub fn run(config: &Config) -> Result<RunResult, Box<dyn Error>> {
         }
     } else {
         let cwd = dunce::canonicalize(env::current_dir()?)?;
-        let mut contents = if cfg!(any(feature = "slang", feature = "solar")) {
-            // all other clones have been dropped
-            parser.get_sources()?
-        } else {
-            HashMap::default()
-        };
+        // all other clones have been dropped
+        let mut contents = parser.get_sources()?;
         for file_diags in diagnostics {
             let source = contents.remove(&file_diags.document_id).unwrap_or_default();
             print_reports(
