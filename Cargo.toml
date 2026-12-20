@@ -40,7 +40,7 @@ rayon = "1.10.0"
 serde = { version = "1.0.217", features = ["derive"] }
 serde_json = "1.0.138"
 similar-asserts = "2.0.0"
-solar-parse = { version = "0.3.1", default-features = false }
+solar-parse = { version = "=0.3.1", default-features = false }
 temp-dir = "0.2.0"
 thiserror = "2.0.11"
 thiserror-ext = "0.3.0"
