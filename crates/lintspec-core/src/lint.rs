@@ -366,12 +366,9 @@ impl CheckParams<'_> {
                     {
                         None
                     } else {
-                        // the item's span is relative to the comment's start offset
-                        let span_start = self.default_span.start + item.span.start;
-                        let span_end = self.default_span.start + item.span.end;
                         let name = INTERNER.resolve(name);
                         Some(Diagnostic {
-                            span: span_start..span_end,
+                            span: item.span.clone(),
                             message: format!("extra @param {name}"),
                         })
                     }

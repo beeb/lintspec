@@ -20,6 +20,7 @@ use crate::{
     error::ErrorKind,
     interner::Symbol,
     lint::{Diagnostic, ItemDiagnostics, Validate, ValidationOptions},
+    natspec::NatSpec,
     textindex::TextRange,
 };
 
@@ -175,6 +176,43 @@ impl Definition {
             Definition::NatspecParsingError(ErrorKind::NatspecParsingError { span, .. }) => {
                 Some(span)
             }
+            Definition::NatspecParsingError(_) => None,
+        }
+    }
+
+    /// Borrow the [`NatSpec`] of a definition, if any
+    #[must_use]
+    pub fn natspec(&self) -> Option<&NatSpec> {
+        match self {
+            Definition::Contract(d) => d.natspec.as_ref(),
+            Definition::Interface(d) => d.natspec.as_ref(),
+            Definition::Library(d) => d.natspec.as_ref(),
+            Definition::Constructor(d) => d.natspec.as_ref(),
+            Definition::Enumeration(d) => d.natspec.as_ref(),
+            Definition::Error(d) => d.natspec.as_ref(),
+            Definition::Event(d) => d.natspec.as_ref(),
+            Definition::Function(d) => d.natspec.as_ref(),
+            Definition::Modifier(d) => d.natspec.as_ref(),
+            Definition::Struct(d) => d.natspec.as_ref(),
+            Definition::Variable(d) => d.natspec.as_ref(),
+            Definition::NatspecParsingError(_) => None,
+        }
+    }
+
+    /// Mutably borrow the [`NatSpec`] of a definition, if any
+    pub fn natspec_mut(&mut self) -> Option<&mut NatSpec> {
+        match self {
+            Definition::Contract(d) => d.natspec.as_mut(),
+            Definition::Interface(d) => d.natspec.as_mut(),
+            Definition::Library(d) => d.natspec.as_mut(),
+            Definition::Constructor(d) => d.natspec.as_mut(),
+            Definition::Enumeration(d) => d.natspec.as_mut(),
+            Definition::Error(d) => d.natspec.as_mut(),
+            Definition::Event(d) => d.natspec.as_mut(),
+            Definition::Function(d) => d.natspec.as_mut(),
+            Definition::Modifier(d) => d.natspec.as_mut(),
+            Definition::Struct(d) => d.natspec.as_mut(),
+            Definition::Variable(d) => d.natspec.as_mut(),
             Definition::NatspecParsingError(_) => None,
         }
     }

@@ -663,16 +663,22 @@ pub fn extract_comment(cursor: &Cursor, returns: &[Identifier]) -> Result<Option
                 // avoid a parsing error in those cases, we simply ignore those as if they were non-NatSpec comments
                 continue;
             }
+            let offset = cursor.text_range().start.utf8 + comment.len() - trimmed.len();
+            let mut natspec = parse_comment(&mut trimmed)
+                .map_err(|e| ErrorKind::NatspecParsingError {
+                    parent: extract_parent_name(cursor.clone()),
+                    span: textrange(cursor.text_range()),
+                    message: e.to_string(),
+                })?
+                .populate_returns(returns);
+            for item in &mut natspec.items {
+                item.span.start.utf8 += offset;
+                item.span.end.utf8 += offset;
+            }
             items.push((
                 cursor.node().kind().to_string(), // the node type to differentiate multiline from single line
                 cursor.text_range().start.line, // the line number to remove unwanted single-line comments
-                parse_comment(&mut trimmed)
-                    .map_err(|e| ErrorKind::NatspecParsingError {
-                        parent: extract_parent_name(cursor.clone()),
-                        span: textrange(cursor.text_range()),
-                        message: e.to_string(),
-                    })?
-                    .populate_returns(returns),
+                natspec,
             ));
         } else if cursor.node().is_terminal_with_kinds(&[
             TerminalKind::ContractKeyword,
@@ -988,20 +994,14 @@ mod tests {
         };
     }
 
-    #[expect(clippy::cast_possible_truncation)]
-    fn single_line_textrange(range: Range<usize>) -> TextRange {
+    /// Make a range with only the utf-8 offsets
+    fn utf8_range(range: Range<usize>) -> TextRange {
         TextIndex {
             utf8: range.start,
-            line: 0,
-            col_utf8: range.start as u32,
-            col_utf16: range.start as u32,
-            col_utf32: range.start as u32,
+            ..Default::default()
         }..TextIndex {
             utf8: range.end,
-            line: 0,
-            col_utf8: range.end as u32,
-            col_utf16: range.end as u32,
-            col_utf32: range.end as u32,
+            ..Default::default()
         }
     }
 
@@ -1015,7 +1015,9 @@ mod tests {
             vec![NatSpecItem {
                 kind: NatSpecKind::Notice,
                 comment: "A contract with correct natspec".to_string(),
-                span: single_line_textrange(4..43)
+                span: utf8_range(
+                    adjust_offset_windows!(1398, 50)..adjust_offset_windows!(1437, 50)
+                )
             }]
         );
     }
@@ -1030,7 +1032,7 @@ mod tests {
             vec![NatSpecItem {
                 kind: NatSpecKind::Title,
                 comment: "The interface".to_string(),
-                span: single_line_textrange(4..24)
+                span: utf8_range(adjust_offset_windows!(62, 3)..adjust_offset_windows!(82, 3))
             }]
         );
     }
@@ -1045,7 +1047,7 @@ mod tests {
             vec![NatSpecItem {
                 kind: NatSpecKind::Title,
                 comment: "StringUtils".to_string(),
-                span: single_line_textrange(4..22)
+                span: utf8_range(adjust_offset_windows!(62, 3)..adjust_offset_windows!(80, 3))
             }]
         );
     }
@@ -1067,12 +1069,16 @@ mod tests {
                         parent: INTERNER.get_or_intern("IParserTest")
                     },
                     comment: String::new(),
-                    span: single_line_textrange(4..27)
+                    span: utf8_range(
+                        adjust_offset_windows!(2076, 78)..adjust_offset_windows!(2099, 78)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Dev,
                     comment: "Dev comment for the function".to_string(),
-                    span: single_line_textrange(4..37)
+                    span: utf8_range(
+                        adjust_offset_windows!(2106, 79)..adjust_offset_windows!(2139, 79)
+                    )
                 }
             ]
         );
@@ -1094,7 +1100,9 @@ mod tests {
                     parent: INTERNER.get_or_intern("IParserTest")
                 },
                 comment: String::new(),
-                span: single_line_textrange(4..27)
+                span: utf8_range(
+                    adjust_offset_windows!(1543, 55)..adjust_offset_windows!(1566, 55)
+                )
             },]
         );
     }
@@ -1111,7 +1119,9 @@ mod tests {
                     parent: INTERNER.get_or_intern("IParserTest")
                 },
                 comment: String::new(),
-                span: single_line_textrange(4..27)
+                span: utf8_range(
+                    adjust_offset_windows!(1481, 52)..adjust_offset_windows!(1504, 52)
+                )
             },]
         );
     }
@@ -1127,14 +1137,18 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "The description of the modifier".to_string(),
-                    span: single_line_textrange(4..43)
+                    span: utf8_range(
+                        adjust_offset_windows!(1787, 64)..adjust_offset_windows!(1826, 64)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Param {
                         name: INTERNER.get_or_intern("_param1")
                     },
                     comment: "The only parameter".to_string(),
-                    span: single_line_textrange(4..37)
+                    span: utf8_range(
+                        adjust_offset_windows!(1833, 65)..adjust_offset_windows!(1866, 65)
+                    )
                 },
             ]
         );
@@ -1154,7 +1168,9 @@ mod tests {
             vec![NatSpecItem {
                 kind: NatSpecKind::Notice,
                 comment: "The description of the modifier".to_string(),
-                span: single_line_textrange(4..43)
+                span: utf8_range(
+                    adjust_offset_windows!(1925, 70)..adjust_offset_windows!(1964, 70)
+                )
             },]
         );
     }
@@ -1170,26 +1186,34 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "Some private stuff".to_string(),
-                    span: single_line_textrange(4..30)
+                    span: utf8_range(
+                        adjust_offset_windows!(2399, 89)..adjust_offset_windows!(2425, 89)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Dev,
                     comment: "Dev comment for the private function".to_string(),
-                    span: single_line_textrange(4..45)
+                    span: utf8_range(
+                        adjust_offset_windows!(2432, 90)..adjust_offset_windows!(2473, 90)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Param {
                         name: INTERNER.get_or_intern("_paramName")
                     },
                     comment: "The parameter name".to_string(),
-                    span: single_line_textrange(4..40)
+                    span: utf8_range(
+                        adjust_offset_windows!(2480, 91)..adjust_offset_windows!(2516, 91)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Return {
                         name: Some(INTERNER.get_or_intern("_returned"))
                     },
                     comment: "The returned value".to_string(),
-                    span: single_line_textrange(4..40)
+                    span: utf8_range(
+                        adjust_offset_windows!(2523, 92)..adjust_offset_windows!(2559, 92)
+                    )
                 }
             ]
         );
@@ -1210,17 +1234,23 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "Some internal stuff".to_string(),
-                    span: single_line_textrange(4..31)
+                    span: utf8_range(
+                        adjust_offset_windows!(2949, 105)..adjust_offset_windows!(2976, 105)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "Separate line".to_string(),
-                    span: single_line_textrange(12..25)
+                    span: utf8_range(
+                        adjust_offset_windows!(2991, 106)..adjust_offset_windows!(3004, 106)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "Third one".to_string(),
-                    span: single_line_textrange(12..21)
+                    span: utf8_range(
+                        adjust_offset_windows!(3019, 107)..adjust_offset_windows!(3028, 107)
+                    )
                 },
             ]
         );
@@ -1241,12 +1271,16 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "Some internal stuff".to_string(),
-                    span: single_line_textrange(4..31)
+                    span: utf8_range(
+                        adjust_offset_windows!(3084, 111)..adjust_offset_windows!(3111, 111)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "Separate line".to_string(),
-                    span: single_line_textrange(4..25)
+                    span: utf8_range(
+                        adjust_offset_windows!(3118, 112)..adjust_offset_windows!(3139, 112)
+                    )
                 },
             ]
         );
@@ -1266,7 +1300,7 @@ mod tests {
             vec![NatSpecItem {
                 kind: NatSpecKind::Notice,
                 comment: "Thrown whenever something goes wrong".to_string(),
-                span: single_line_textrange(4..48)
+                span: utf8_range(adjust_offset_windows!(160, 7)..adjust_offset_windows!(204, 7))
             },]
         );
     }
@@ -1285,7 +1319,7 @@ mod tests {
             vec![NatSpecItem {
                 kind: NatSpecKind::Notice,
                 comment: "Emitted whenever something happens".to_string(),
-                span: single_line_textrange(4..46)
+                span: utf8_range(adjust_offset_windows!(267, 10)..adjust_offset_windows!(309, 10))
             },]
         );
     }
@@ -1305,26 +1339,34 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "A struct holding 2 variables of type uint256".to_string(),
-                    span: single_line_textrange(4..56)
+                    span: utf8_range(
+                        adjust_offset_windows!(1056, 37)..adjust_offset_windows!(1108, 37)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Param {
                         name: INTERNER.get_or_intern("a")
                     },
                     comment: "The first variable".to_string(),
-                    span: single_line_textrange(4..32)
+                    span: utf8_range(
+                        adjust_offset_windows!(1115, 38)..adjust_offset_windows!(1143, 38)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Param {
                         name: INTERNER.get_or_intern("b")
                     },
                     comment: "The second variable".to_string(),
-                    span: single_line_textrange(4..33)
+                    span: utf8_range(
+                        adjust_offset_windows!(1150, 39)..adjust_offset_windows!(1179, 39)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Dev,
                     comment: "This is definitely a struct".to_string(),
-                    span: single_line_textrange(4..36)
+                    span: utf8_range(
+                        adjust_offset_windows!(1186, 40)..adjust_offset_windows!(1218, 40)
+                    )
                 },
             ]
         );
@@ -1345,17 +1387,23 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "View function with no parameters".to_string(),
-                    span: single_line_textrange(4..44)
+                    span: utf8_range(
+                        adjust_offset_windows!(452, 20)..adjust_offset_windows!(492, 20)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Dev,
                     comment: "Natspec for the return value is missing".to_string(),
-                    span: single_line_textrange(4..48)
+                    span: utf8_range(
+                        adjust_offset_windows!(499, 21)..adjust_offset_windows!(543, 21)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Return { name: None },
                     comment: "The returned value".to_string(),
-                    span: single_line_textrange(4..30)
+                    span: utf8_range(
+                        adjust_offset_windows!(550, 22)..adjust_offset_windows!(576, 22)
+                    )
                 },
             ]
         );
@@ -1376,74 +1424,34 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "A function with different style of natspec".to_string(),
-                    span: TextIndex {
-                        utf8: adjust_offset_windows!(9, 1),
-                        line: 1,
-                        col_utf8: 5,
-                        col_utf16: 5,
-                        col_utf32: 5,
-                    }..TextIndex {
-                        utf8: adjust_offset_windows!(59, 1),
-                        line: 1,
-                        col_utf8: 55,
-                        col_utf16: 55,
-                        col_utf32: 55,
-                    }
+                    span: utf8_range(
+                        adjust_offset_windows!(656, 26)..adjust_offset_windows!(706, 26)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Param {
                         name: INTERNER.get_or_intern("_param1")
                     },
                     comment: "The first parameter".to_string(),
-                    span: TextIndex {
-                        utf8: adjust_offset_windows!(65, 2),
-                        line: 2,
-                        col_utf8: 5,
-                        col_utf16: 5,
-                        col_utf32: 5,
-                    }..TextIndex {
-                        utf8: adjust_offset_windows!(100, 2),
-                        line: 2,
-                        col_utf8: 40,
-                        col_utf16: 40,
-                        col_utf32: 40,
-                    }
+                    span: utf8_range(
+                        adjust_offset_windows!(712, 27)..adjust_offset_windows!(747, 27)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Param {
                         name: INTERNER.get_or_intern("_param2")
                     },
                     comment: "The second parameter".to_string(),
-                    span: TextIndex {
-                        utf8: adjust_offset_windows!(106, 3),
-                        line: 3,
-                        col_utf8: 5,
-                        col_utf16: 5,
-                        col_utf32: 5,
-                    }..TextIndex {
-                        utf8: adjust_offset_windows!(142, 3),
-                        line: 3,
-                        col_utf8: 41,
-                        col_utf16: 41,
-                        col_utf32: 41,
-                    }
+                    span: utf8_range(
+                        adjust_offset_windows!(753, 28)..adjust_offset_windows!(789, 28)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Return { name: None },
                     comment: "The returned value".to_string(),
-                    span: TextIndex {
-                        utf8: adjust_offset_windows!(148, 4),
-                        line: 4,
-                        col_utf8: 5,
-                        col_utf16: 5,
-                        col_utf32: 5,
-                    }..TextIndex {
-                        utf8: adjust_offset_windows!(174, 4),
-                        line: 4,
-                        col_utf8: 31,
-                        col_utf16: 31,
-                        col_utf32: 31,
-                    }
+                    span: utf8_range(
+                        adjust_offset_windows!(795, 29)..adjust_offset_windows!(821, 29)
+                    )
                 },
             ]
         );
@@ -1478,12 +1486,16 @@ mod tests {
                         parent: INTERNER.get_or_intern("IParserTest")
                     },
                     comment: String::new(),
-                    span: single_line_textrange(4..27)
+                    span: utf8_range(
+                        adjust_offset_windows!(3496, 131)..adjust_offset_windows!(3519, 131)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Dev,
                     comment: "Providing context".to_string(),
-                    span: single_line_textrange(4..26)
+                    span: utf8_range(
+                        adjust_offset_windows!(3526, 132)..adjust_offset_windows!(3548, 132)
+                    )
                 }
             ]
         );
@@ -1528,57 +1540,27 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "Some private stuff".to_string(),
-                    span: TextIndex {
-                        utf8: adjust_offset_windows!(9, 1),
-                        line: 1,
-                        col_utf8: 5,
-                        col_utf16: 5,
-                        col_utf32: 5,
-                    }..TextIndex {
-                        utf8: adjust_offset_windows!(37, 1),
-                        line: 1,
-                        col_utf8: 33,
-                        col_utf16: 33,
-                        col_utf32: 33,
-                    }
+                    span: utf8_range(
+                        adjust_offset_windows!(4137, 161)..adjust_offset_windows!(4165, 161)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Param {
                         name: INTERNER.get_or_intern("_paramName")
                     },
                     comment: "The parameter name".to_string(),
-                    span: TextIndex {
-                        utf8: adjust_offset_windows!(43, 2),
-                        line: 2,
-                        col_utf8: 5,
-                        col_utf16: 5,
-                        col_utf32: 5,
-                    }..TextIndex {
-                        utf8: adjust_offset_windows!(84, 2),
-                        line: 2,
-                        col_utf8: 46,
-                        col_utf16: 46,
-                        col_utf32: 46,
-                    }
+                    span: utf8_range(
+                        adjust_offset_windows!(4171, 162)..adjust_offset_windows!(4212, 162)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Return {
                         name: Some(INTERNER.get_or_intern("_returned"))
                     },
                     comment: "The returned value".to_string(),
-                    span: TextIndex {
-                        utf8: adjust_offset_windows!(90, 3),
-                        line: 3,
-                        col_utf8: 5,
-                        col_utf16: 5,
-                        col_utf32: 5,
-                    }..TextIndex {
-                        utf8: adjust_offset_windows!(134, 3),
-                        line: 3,
-                        col_utf8: 49,
-                        col_utf16: 49,
-                        col_utf32: 49,
-                    }
+                    span: utf8_range(
+                        adjust_offset_windows!(4218, 163)..adjust_offset_windows!(4262, 163)
+                    )
                 },
             ]
         );
@@ -1599,21 +1581,27 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "Some private stuff".to_string(),
-                    span: single_line_textrange(4..32)
+                    span: utf8_range(
+                        adjust_offset_windows!(4453, 173)..adjust_offset_windows!(4481, 173)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Param {
                         name: INTERNER.get_or_intern("_paramName")
                     },
                     comment: "The parameter name".to_string(),
-                    span: single_line_textrange(4..45)
+                    span: utf8_range(
+                        adjust_offset_windows!(4488, 174)..adjust_offset_windows!(4529, 174)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Return {
                         name: Some(INTERNER.get_or_intern("_returned"))
                     },
                     comment: "The returned value".to_string(),
-                    span: single_line_textrange(4..48)
+                    span: utf8_range(
+                        adjust_offset_windows!(4536, 175)..adjust_offset_windows!(4580, 175)
+                    )
                 },
             ]
         );
@@ -1646,12 +1634,16 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "Linter fail".to_string(),
-                    span: single_line_textrange(4..23)
+                    span: utf8_range(
+                        adjust_offset_windows!(5040, 192)..adjust_offset_windows!(5059, 192)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Dev,
                     comment: "What have I done".to_string(),
-                    span: single_line_textrange(4..30)
+                    span: utf8_range(
+                        adjust_offset_windows!(5069, 193)..adjust_offset_windows!(5095, 193)
+                    )
                 }
             ]
         );
@@ -1672,17 +1664,23 @@ mod tests {
                 NatSpecItem {
                     kind: NatSpecKind::Notice,
                     comment: "fun fact: there are extra spaces after the 1st return".to_string(),
-                    span: single_line_textrange(4..57)
+                    span: utf8_range(
+                        adjust_offset_windows!(5196, 201)..adjust_offset_windows!(5249, 201)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Return { name: None },
                     comment: String::new(),
-                    span: single_line_textrange(4..18)
+                    span: utf8_range(
+                        adjust_offset_windows!(5256, 202)..adjust_offset_windows!(5270, 202)
+                    )
                 },
                 NatSpecItem {
                     kind: NatSpecKind::Return { name: None },
                     comment: String::new(),
-                    span: single_line_textrange(4..11)
+                    span: utf8_range(
+                        adjust_offset_windows!(5277, 203)..adjust_offset_windows!(5284, 203)
+                    )
                 },
             ]
         );
@@ -1715,19 +1713,7 @@ mod tests {
             vec![NatSpecItem {
                 kind: NatSpecKind::Notice,
                 comment: "An enum 👨🏾‍👩🏾‍👧🏾".to_string(),
-                span: TextIndex {
-                    utf8: 4,
-                    line: 0,
-                    col_utf8: 4,
-                    col_utf16: 4,
-                    col_utf32: 4,
-                }..TextIndex {
-                    utf8: 50,
-                    line: 0,
-                    col_utf8: 50,
-                    col_utf16: 34,
-                    col_utf32: 28,
-                },
+                span: utf8_range(adjust_offset_windows!(234, 12)..adjust_offset_windows!(280, 12)),
             }]
         );
     }

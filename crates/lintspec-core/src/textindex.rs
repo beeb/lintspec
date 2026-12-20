@@ -44,54 +44,6 @@ impl TextIndex {
         col_utf32: 0,
     };
 
-    /// Advance the index, accounting for lf/nl/ls/ps characters and combinations.
-    ///
-    /// This is *not* derived from the definition of 'newline' in the language definition,
-    /// nor is it a complete implementation of the Unicode line breaking algorithm.
-    ///
-    /// Implementation inspired by [`slang_solidity`](https://crates.io/crates/slang_solidity).
-    #[inline]
-    pub fn advance(&mut self, c: char, next: Option<&char>) {
-        // fast path for ASCII characters
-        if c.is_ascii() {
-            self.utf8 += 1;
-            match (c, next) {
-                ('\r', Some(&'\n')) => {
-                    // ignore for now, we will increment the line number when we process the \n
-                }
-                ('\n' | '\r', _) => {
-                    self.line += 1;
-                    self.col_utf8 = 0;
-                    self.col_utf16 = 0;
-                    self.col_utf32 = 0;
-                }
-                _ => {
-                    self.col_utf8 += 1;
-                    self.col_utf16 += 1;
-                    self.col_utf32 += 1;
-                }
-            }
-        } else {
-            // slow path for Unicode
-            let bytes = c.len_utf8();
-            self.utf8 += bytes;
-            match c {
-                '\u{2028}' | '\u{2029}' => {
-                    self.line += 1;
-                    self.col_utf8 = 0;
-                    self.col_utf16 = 0;
-                    self.col_utf32 = 0;
-                }
-                #[expect(clippy::cast_possible_truncation)]
-                _ => {
-                    self.col_utf8 += bytes as u32;
-                    self.col_utf16 += c.len_utf16() as u32;
-                    self.col_utf32 += 1;
-                }
-            }
-        }
-    }
-
     /// Advance the `TextIndex` knowing the char `c` is non-ASCII
     #[inline]
     fn advance_unicode(&mut self, c: char) {

@@ -82,6 +82,11 @@ fn gather_offsets(definitions: &[Definition]) -> Vec<usize> {
     // definitions are sorted by start offset due to how the AST is traversed
     for def in definitions {
         def.span().inspect(|s| register_span(&mut offsets, s));
+        if let Some(natspec) = def.natspec() {
+            for item in &natspec.items {
+                register_span(&mut offsets, &item.span);
+            }
+        }
         match def {
             Definition::Constructor(ConstructorDefinition { params, .. })
             | Definition::Error(ErrorDefinition { params, .. })
@@ -149,6 +154,11 @@ fn populate(text_indices: &[TextIndex], definitions: &mut Vec<Definition>) {
     for def in definitions {
         if let Some(span) = def.span_mut() {
             idx = populate_span(text_indices, idx, span);
+        }
+        if let Some(natspec) = def.natspec_mut() {
+            for item in &mut natspec.items {
+                idx = populate_span(text_indices, idx, &mut item.span);
+            }
         }
         match def {
             Definition::Constructor(ConstructorDefinition { params, .. })

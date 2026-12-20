@@ -699,6 +699,11 @@ fn extract_natspec(
                 message: e.to_string(),
             })?
             .populate_returns(returns);
+        let offset = visitor.span_to_textrange(doc.span).start.utf8;
+        for item in &mut parsed.items {
+            item.span.start.utf8 += offset;
+            item.span.end.utf8 += offset;
+        }
         combined.append(&mut parsed);
     }
 

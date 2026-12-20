@@ -126,7 +126,9 @@ pub struct NatSpecItem {
     /// The comment associated with this `NatSpec` item
     pub comment: String,
 
-    /// The span of this item, relative to the start offset of the string passed to [`parse_comment`]
+    /// The span of this item
+    ///
+    /// The utf-8 offsets are always set. The line and column fields can be zero.
     pub span: TextRange,
 }
 
@@ -196,40 +198,24 @@ impl From<NatSpecItem> for NatSpec {
 }
 
 /// Parse a Solidity doc-comment to extract the `NatSpec` information
+///
+/// The spans of the items only have their utf-8 offsets set. These are relative to the start of `input`.
 pub fn parse_comment(input: &mut &str) -> ModalResult<NatSpec> {
     // consume input to avoid errors when used with `Parser::parse`
     let input = rest::<&str, _>.parse_next(input)?;
     // wrap in a `LocatingSlice` to track offsets/spans
     let (mut natspec, spans) = alt((single_line_comment, multiline_comment, empty_multiline))
         .parse_next(&mut LocatingSlice::new(input))?;
-    if natspec.items.is_empty() {
-        return Ok(natspec);
-    }
-
-    // convert byte offsets to `TextIndex`
-    let mut current_index = TextIndex::ZERO;
-    let mut char_iter = input.chars().peekable();
-    for (natspec_item, byte_span) in natspec.items.iter_mut().zip(spans.iter()) {
-        if current_index.utf8 == byte_span.start {
-            natspec_item.span.start = current_index;
-        } else {
-            // find start offset
-            while let Some(c) = char_iter.next() {
-                current_index.advance(c, char_iter.peek());
-                if current_index.utf8 == byte_span.start {
-                    natspec_item.span.start = current_index;
-                    break;
-                }
-            }
-        }
-        // find end offset
-        while let Some(c) = char_iter.next() {
-            current_index.advance(c, char_iter.peek());
-            if current_index.utf8 == byte_span.end {
-                natspec_item.span.end = current_index;
-                break;
-            }
-        }
+    // for now we only compute the UTF-8 offsets, relative to the start of `input`
+    // `complete_text_ranges` fills the rest of the fields
+    for (item, span) in natspec.items.iter_mut().zip(spans) {
+        item.span = TextIndex {
+            utf8: span.start,
+            ..Default::default()
+        }..TextIndex {
+            utf8: span.end,
+            ..Default::default()
+        };
     }
     Ok(natspec)
 }
