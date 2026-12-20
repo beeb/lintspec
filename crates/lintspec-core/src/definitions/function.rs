@@ -229,6 +229,17 @@ mod tests {
     }
 
     #[test]
+    fn test_function_unnamed_param() {
+        let contents = "contract Test {
+            /// @notice A function
+            /// @param param1 The first
+            function foo(uint256 param1, uint256) public { }
+        }";
+        let res = parse_file(contents).validate(&OPTIONS);
+        assert!(res.diags.is_empty(), "{:#?}", res.diags);
+    }
+
+    #[test]
     fn test_function_multiline() {
         let contents = "contract Test {
             /**
