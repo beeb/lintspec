@@ -1,0 +1,28 @@
+---
+source: crates/lintspec-core/tests/tests-extra-param-sample.rs
+expression: "snapshot_content(\"./test-data/ExtraParamSample.sol\",\n&ValidationOptions::builder().inheritdoc(false).build(), true, false)"
+---
+  x function ExtraParamSample.singleLine
+   ,-[./test-data/ExtraParamSample.sol:6:9]
+ 5 |     /// @notice Two single-line comments
+ 6 |     /// @param a Does not exist
+   :         ^^^^^^^^^^^|^^^^^^^^^^^
+   :                    `-- extra @param a
+ 7 |     function singleLine() external {}
+   `----
+  x function ExtraParamSample.blankLine
+    ,-[./test-data/ExtraParamSample.sol:12:8]
+ 11 |      *
+ 12 |      * @param b Does not exist
+    :        ^^^^^^^^^^^|^^^^^^^^^^^
+    :                   `-- extra @param b
+ 13 |      */
+    `----
+  x function ExtraParamSample.unicode
+    ,-[./test-data/ExtraParamSample.sol:18:8]
+ 17 |      * @notice Unicode text: déjà vu
+ 18 |      * @param c Does not exist
+    :        ^^^^^^^^^^^|^^^^^^^^^^^
+    :                   `-- extra @param c
+ 19 |      */
+    `----
