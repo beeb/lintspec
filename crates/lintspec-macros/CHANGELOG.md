@@ -2,6 +2,18 @@
 
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
+## [0.7.0] - 2026-12-20
+
+### Changed
+
+- [**breaking**] update MSRV and dependencies ([#266](https://github.com/beeb/lintspec/pull/266)) - ([03418c4](https://github.com/beeb/lintspec/commit/03418c42f4c2ed09cd41731df56b2d51bc0d3142))
+
+
+
+
+**Full Changelog**: [0.6.0...0.7.0](https://github.com/beeb/lintspec/compare/v0.6.0...v0.7.0)
+
+
 ## [0.6.0] - 2026-11-02
 
 ### Changed

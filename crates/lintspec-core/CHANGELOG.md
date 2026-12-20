@@ -3,6 +3,34 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 
+## [0.21.0] - 2026-12-20
+
+### Added
+
+- **(files)** [**breaking**] always sort and deduplicate found files ([#273](https://github.com/beeb/lintspec/pull/273)) - ([b74cae0](https://github.com/beeb/lintspec/commit/b74cae0bfa68e6ec407aa3aca7778eac095a00f1))
+
+### Changed
+
+- [**breaking**] update MSRV and dependencies ([#266](https://github.com/beeb/lintspec/pull/266)) - ([03418c4](https://github.com/beeb/lintspec/commit/03418c42f4c2ed09cd41731df56b2d51bc0d3142))
+- [**breaking**] various simplifications ([#275](https://github.com/beeb/lintspec/pull/275)) - ([2d2b1cd](https://github.com/beeb/lintspec/commit/2d2b1cd2f213406f0518db77d628b4fc9fe0d661))
+
+### Fixed
+
+- **(files)** don't skip folders with a dot in their name ([#272](https://github.com/beeb/lintspec/pull/272)) - ([c6b1b72](https://github.com/beeb/lintspec/commit/c6b1b726c1d6931ec16b8d574a95ad324d4a0c19))
+- **(lint)** [**breaking**] report extra @param at its real location ([#268](https://github.com/beeb/lintspec/pull/268)) - ([151a626](https://github.com/beeb/lintspec/commit/151a626f23bd05bcfae9dc3cefac85119ae4f824))
+- **(lint)** skip unnamed params when counting @param ([#269](https://github.com/beeb/lintspec/pull/269)) - ([3672ace](https://github.com/beeb/lintspec/commit/3672ace1c65df10ea4243465471f73263f7e6350))
+
+### Removed
+
+- remove fastrand and zerocopy dependencies ([#276](https://github.com/beeb/lintspec/pull/276)) - ([b0227f1](https://github.com/beeb/lintspec/commit/b0227f1146e33b7065e5b3443cf6f94efdc29d72))
+- [**breaking**] remove the slang parser backend ([#277](https://github.com/beeb/lintspec/pull/277)) - ([dacb1cb](https://github.com/beeb/lintspec/commit/dacb1cb5fe87001689d2b3f588c4e08963d139f0))
+
+
+
+
+**Full Changelog**: [0.20.0...0.21.0](https://github.com/beeb/lintspec/compare/v0.20.0...v0.21.0)
+
+
 ## [0.20.0] - 2026-11-02
 
 ### Changed

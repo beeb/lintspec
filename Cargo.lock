@@ -1989,7 +1989,7 @@ checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
 
 [[package]]
 name = "lintspec"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "clap",
  "clap_complete",
@@ -2007,7 +2007,7 @@ dependencies = [
 
 [[package]]
 name = "lintspec-core"
-version = "0.20.0"
+version = "0.21.0"
 dependencies = [
  "bon",
  "clap",
@@ -2034,7 +2034,7 @@ dependencies = [
 
 [[package]]
 name = "lintspec-macros"
-version = "0.6.0"
+version = "0.7.0"
 dependencies = [
  "unsynn",
 ]
