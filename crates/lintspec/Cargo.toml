@@ -12,32 +12,30 @@ license.workspace = true
 keywords = ["checker", "documentation", "linter", "natspec", "solidity"]
 categories.workspace = true
 
+[features]
+default = ["solar"]
+slang = ["lintspec-core/slang"]
+solar = ["lintspec-core/solar"]
+
 [[bench]]
 harness = false
 name = "e2e"
 
 [dependencies]
-clap = { version = "4.5.29", features = ["derive"] }
-clap_complete = "4.5.57"
-dotenvy = "0.15.7"
-dunce = "1.0.5"
-figment = { version = "0.10.19", features = ["env", "toml"] }
-lintspec-core = { path = "../lintspec-core", version = "0.20.0", default-features = false, features = [
-  "clap",
-] }
-miette = { version = "7.5.0", features = ["fancy"] }
-rayon = "1.10.0"
-serde_json = "1.0.138"
-toml = "1.0.6"
+clap.workspace = true
+clap_complete.workspace = true
+dotenvy.workspace = true
+dunce.workspace = true
+figment.workspace = true
+lintspec-core = { workspace = true, features = ["clap"] }
+miette.workspace = true
+rayon.workspace = true
+serde_json.workspace = true
+toml.workspace = true
 
 [dev-dependencies]
-divan = { package = "codspeed-divan-compat", version = "6.0.0" }
-temp-dir = "0.2.0"
-
-[features]
-default = ["solar"]
-slang = ["lintspec-core/slang"]
-solar = ["lintspec-core/solar"]
+divan.workspace = true
+temp-dir.workspace = true
 
 [lints]
 workspace = true

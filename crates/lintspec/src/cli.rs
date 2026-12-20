@@ -578,18 +578,12 @@ pub fn print_reports(
         compact: bool,
     ) -> Result<(), io::Error> {
         if compact {
-            let source_name = match file_diags.path.strip_prefix(root_path) {
-                Ok(relative_path) => relative_path.to_string_lossy(),
-                Err(_) => file_diags.path.to_string_lossy(),
-            };
+            let source_name = file_diags.path.trim_prefix(root_path).to_string_lossy();
             for item_diags in file_diags.items {
                 item_diags.print_compact(f, &source_name)?;
             }
         } else {
-            let source_name = match file_diags.path.strip_prefix(root_path) {
-                Ok(relative_path) => relative_path.to_string_lossy(),
-                Err(_) => file_diags.path.to_string_lossy(),
-            };
+            let source_name = file_diags.path.trim_prefix(root_path).to_string_lossy();
             let source = Arc::new(NamedSource::new(source_name, contents));
             for item_diags in file_diags.items {
                 print_report(f, Arc::clone(&source), item_diags)?;

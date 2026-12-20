@@ -56,9 +56,7 @@ fn lint_e2e_solar(bencher: Bencher, path: &str) {
 #[cfg(feature = "slang")]
 #[divan::bench(args = FILES)]
 fn lint_e2e_slang(bencher: Bencher, path: &str) {
-    let parser = lintspec_core::parser::slang::SlangParser::builder()
-        .skip_version_detection(true)
-        .build();
+    let parser = lintspec_core::parser::slang::SlangParser::default();
     let options = ValidationOptions::default();
     bencher.bench_local(move || {
         black_box(lint(parser.clone(), path, &options, false).ok());

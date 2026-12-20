@@ -502,7 +502,7 @@ impl Extract for &solar_parse::ast::ItemEnum<'_> {
             .iter()
             .map(|v| Identifier {
                 name: Some(INTERNER.get_or_intern(v.name.as_str())),
-                span: visitor.span_to_textrange(v.span),
+                span: visitor.span_to_textrange(v.name.span),
             })
             .collect();
 
