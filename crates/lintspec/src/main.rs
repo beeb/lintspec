@@ -37,7 +37,11 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         None => {}
     }
 
+    let sort_flag = args.sort.is_some();
     let config = read_config(args)?;
+    if sort_flag && !config.output.json {
+        eprintln!("warning: `--sort` is deprecated and does nothing, files are always sorted");
+    }
 
     match (run(&config)?, config.output.exit_zero) {
         (RunResult::NoDiagnostics, _) | (RunResult::SomeDiagnostics, true) => Ok(()),

@@ -10,7 +10,6 @@ parallel = 4                # specify the number of parallel workers/threads, or
 # out = ""        # if provided, redirects output to a file
 json = false      # output diagnostics as JSON
 compact = false   # compact output (minified JSON or compact text)
-sort = false      # sort results by file path
 stdout = false    # write diagnostics to stdout instead of stderr (when no `out` file is specified)
 exit_zero = false # exit with code 0 even when there are diagnostics
 

@@ -233,10 +233,14 @@ pub struct Args {
     #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub compact: Option<bool>,
 
-    /// Sort the results by file path
-    ///
-    /// Can be set with `--sort` (means true), `--sort=true` or `--sort=false`.
-    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
+    /// Deprecated and ignored: files are always sorted
+    #[arg(
+        long,
+        hide = true,
+        num_args = 0..=1,
+        require_equals = true,
+        default_missing_value = "true"
+    )]
     pub sort: Option<bool>,
 
     /// Write diagnostics to stdout instead of stderr (when no `--out` file is specified)
@@ -351,9 +355,6 @@ pub fn read_config(args: Args) -> Result<Config, Box<figment::Error>> {
     if let Some(compact) = args.compact {
         config.output.compact = compact;
     }
-    if let Some(sort) = args.sort {
-        config.output.sort = sort;
-    }
     if let Some(stdout) = args.stdout {
         config.output.stdout = stdout;
     }
@@ -411,7 +412,6 @@ pub fn run(config: &Config) -> Result<RunResult, Box<dyn Error>> {
     let paths = find_sol_files(
         &config.lintspec.paths,
         &config.lintspec.exclude,
-        config.output.sort,
         config.lintspec.parallel,
     )?;
     if paths.is_empty() {

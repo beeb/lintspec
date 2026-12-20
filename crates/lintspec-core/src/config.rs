@@ -285,10 +285,6 @@ pub struct OutputConfig {
     #[builder(default)]
     pub compact: bool,
 
-    /// Sort the results by file path
-    #[builder(default)]
-    pub sort: bool,
-
     /// Write diagnostics to stdout instead of stderr (when no `--out` file is specified)
     #[builder(default)]
     pub stdout: bool,
