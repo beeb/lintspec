@@ -119,7 +119,6 @@ Options:
       --return-forbidden <TYPE>  Forbid `@return` for these items (can be used more than once)
       --json                     Output diagnostics in JSON format
       --compact                  Compact output
-      --sort                     Sort the results by file path
   -s, --stdout                   Write diagnostics to stdout instead of stderr
   -0, --exit-zero                Exit with code 0 even when there are diagnostics
   -h, --help                     Print help (see more with '--help')
