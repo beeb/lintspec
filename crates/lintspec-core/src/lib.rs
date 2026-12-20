@@ -10,7 +10,3 @@ pub mod natspec;
 pub mod parser;
 pub(crate) mod prelude;
 pub mod textindex;
-
-#[cfg_attr(docsrs, doc(cfg(feature = "slang")))]
-#[cfg(feature = "slang")]
-pub mod utils;

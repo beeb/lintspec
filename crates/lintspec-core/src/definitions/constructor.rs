@@ -72,7 +72,6 @@ impl Validate for ConstructorDefinition {
 }
 
 #[cfg(test)]
-#[cfg(feature = "solar")]
 mod tests {
     use std::sync::LazyLock;
 

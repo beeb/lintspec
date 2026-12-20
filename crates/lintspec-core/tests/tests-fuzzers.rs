@@ -1,4 +1,3 @@
-#![cfg(feature = "solar")]
 use lintspec_core::lint::ValidationOptions;
 
 mod common;

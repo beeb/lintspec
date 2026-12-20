@@ -12,11 +12,6 @@ license.workspace = true
 keywords = ["checker", "documentation", "linter", "natspec", "solidity"]
 categories.workspace = true
 
-[features]
-default = ["solar"]
-slang = ["lintspec-core/slang"]
-solar = ["lintspec-core/solar"]
-
 [[bench]]
 harness = false
 name = "e2e"

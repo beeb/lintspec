@@ -17,12 +17,6 @@ use crate::{
     textindex::{TextIndex, TextRange, compute_indices},
 };
 
-#[cfg_attr(docsrs, doc(cfg(feature = "slang")))]
-#[cfg(feature = "slang")]
-pub mod slang;
-
-#[cfg_attr(docsrs, doc(cfg(feature = "solar")))]
-#[cfg(feature = "solar")]
 pub mod solar;
 
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Hash)]

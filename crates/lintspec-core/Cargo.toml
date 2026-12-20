@@ -17,10 +17,7 @@ all-features = true
 rustdoc-args = ["--cfg", "docsrs"]
 
 [features]
-default = ["solar"]
 clap = ["dep:clap"]
-slang = ["dep:regex", "dep:slang_solidity"]
-solar = ["dep:solar-parse"]
 
 [[bench]]
 harness = false
@@ -41,11 +38,8 @@ figment.workspace = true
 ignore.workspace = true
 inturn.workspace = true
 lintspec-macros.workspace = true
-regex = { workspace = true, optional = true }
-semver.workspace = true
 serde.workspace = true
-slang_solidity = { workspace = true, optional = true }
-solar-parse = { workspace = true, optional = true }
+solar-parse.workspace = true
 thiserror.workspace = true
 thiserror-ext.workspace = true
 winnow.workspace = true

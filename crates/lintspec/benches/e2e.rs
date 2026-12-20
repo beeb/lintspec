@@ -8,7 +8,6 @@ fn main() {
     divan::main();
 }
 
-#[cfg(feature = "solar")]
 #[divan::bench]
 fn e2e_uniswap(bencher: Bencher) {
     use std::sync::Arc;

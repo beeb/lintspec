@@ -6,9 +6,6 @@ use clap_complete::{generate, generate_to};
 use lintspec::cli::{Args, Commands, RunResult, read_config, run, write_default_config};
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    #[cfg(not(any(feature = "slang", feature = "solar")))]
-    compile_error!("no parser enabled, please enable feature `slang` or `solar`.");
-
     dotenvy::dotenv().ok(); // load .env file if present
 
     // parse config from CLI args, environment variables and the `.lintspec.toml` file.

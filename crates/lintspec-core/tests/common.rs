@@ -1,4 +1,3 @@
-#![cfg(feature = "solar")]
 #![expect(clippy::unwrap_used)]
 use std::{
     io,
@@ -20,23 +19,10 @@ pub fn snapshot_content(
     compact: bool,
 ) -> String {
     let parser = SolarParser::default();
-    let diags_solar = lint(parser.clone(), path, options, keep_contents).unwrap();
+    let diags = lint(parser.clone(), path, options, keep_contents).unwrap();
     let mut sources = parser.get_sources().unwrap();
-    let contents = diags_solar
-        .as_ref()
-        .and_then(|f| sources.remove(&f.document_id));
-    let output = generate_output(diags_solar, contents, compact);
-    #[cfg(feature = "slang")]
-    {
-        let parser = lintspec_core::parser::slang::SlangParser::default();
-        let diags_slang = lint(parser.clone(), path, options, keep_contents).unwrap();
-        let mut sources = parser.get_sources().unwrap();
-        let contents = diags_slang
-            .as_ref()
-            .and_then(|f| sources.remove(&f.document_id));
-        similar_asserts::assert_eq!(output, generate_output(diags_slang, contents, compact));
-    }
-    output
+    let contents = diags.as_ref().and_then(|f| sources.remove(&f.document_id));
+    generate_output(diags, contents, compact)
 }
 
 fn generate_output(
