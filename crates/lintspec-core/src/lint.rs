@@ -8,6 +8,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
+use derive_more::Display;
 use serde::Serialize;
 
 use crate::{
@@ -229,22 +230,7 @@ impl Default for ValidationOptions {
 /// Create a [`ValidationOptions`] from a [`Config`]
 impl From<Config> for ValidationOptions {
     fn from(value: Config) -> Self {
-        Self {
-            inheritdoc: value.lintspec.inheritdoc,
-            inheritdoc_override: value.lintspec.inheritdoc_override,
-            notice_or_dev: value.lintspec.notice_or_dev,
-            contracts: value.contracts,
-            interfaces: value.interfaces,
-            libraries: value.libraries,
-            constructors: value.constructors,
-            enums: value.enums,
-            errors: value.errors,
-            events: value.events,
-            functions: value.functions,
-            modifiers: value.modifiers,
-            structs: value.structs,
-            variables: value.variables,
-        }
+        Self::from(&value)
     }
 }
 
@@ -380,10 +366,10 @@ impl CheckParams<'_> {
 
     /// Generate diagnostics for wrong number of `@param` comments (missing or more than one)
     fn count_diags(&self, natspec: &NatSpec) -> impl Iterator<Item = Diagnostic> {
-        self.counts(natspec).filter_map(|(param, count)| {
+        self.params.iter().filter_map(|param| {
             // unnamed params can't be documented
             let name = INTERNER.resolve(param.name?);
-            match count {
+            match natspec.count_param(param) {
                 0 => Some(Diagnostic {
                     span: param.span.clone(),
                     message: format!("@param {name} is missing"),
@@ -394,24 +380,6 @@ impl CheckParams<'_> {
                     message: format!("@param {name} is present more than once"),
                 }),
             }
-        })
-    }
-
-    /// Count how many times each parameter is documented
-    fn counts(&self, natspec: &NatSpec) -> impl Iterator<Item = (&Identifier, usize)> {
-        // a HashMap is significantly slower than linear search here (few elements)
-        self.params.iter().map(|p: &Identifier| {
-            let Some(param_name) = p.name else {
-                return (p, 0);
-            };
-            (
-                p,
-                natspec
-                    .items
-                    .iter()
-                    .filter(|n| matches!(n.kind, NatSpecKind::Param { name } if name == param_name))
-                    .count(),
-            )
         })
     }
 }
@@ -568,246 +536,64 @@ impl CheckReturns<'_> {
     }
 }
 
-/// Notice `NatSpec` checker.
+/// A "simple" `NatSpec` tag which we only check for presence
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Display)]
+#[display(rename_all = "lowercase")]
+pub enum Tag {
+    Title,
+    Author,
+    Notice,
+    Dev,
+}
+
+impl Tag {
+    /// Check if the [`NatSpec`] contains this tag
+    fn is_in(self, natspec: &NatSpec) -> bool {
+        match self {
+            Tag::Title => natspec.has_title(),
+            Tag::Author => natspec.has_author(),
+            Tag::Notice => natspec.has_notice(),
+            Tag::Dev => natspec.has_dev(),
+        }
+    }
+}
+
+/// Checker for the presence of a simple `NatSpec` tag, like `@notice` or `@title`.
 #[derive(Debug, Clone, bon::Builder)]
-pub struct CheckNotice<'a> {
+pub struct CheckTag<'a> {
     /// The parsed [`NatSpec`], if any
     natspec: &'a Option<NatSpec>,
-    /// The rule to apply for `@notice`
+    /// The tag to check
+    tag: Tag,
+    /// The rule to apply for the tag
     rule: Req,
     /// The span of the source item
     span: &'a TextRange,
 }
 
-impl CheckNotice<'_> {
-    /// Check if the `@notice` presence matches the requirements (`Req::Required` or `Req::Forbidden`) and generate a
+impl CheckTag<'_> {
+    /// Check if the tag presence matches the requirements (`Req::Required` or `Req::Forbidden`) and generate a
     /// diagnostic if it doesn't.
     #[must_use]
     pub fn check(&self) -> Option<Diagnostic> {
-        match self.rule {
-            Req::Ignored => None,
-            Req::Required => self.check_required(),
-            Req::Forbidden => self.check_forbidden(),
-        }
+        let present = self.natspec.as_ref().is_some_and(|n| self.tag.is_in(n));
+        let problem = match (self.rule, present) {
+            (Req::Required, false) => "missing",
+            (Req::Forbidden, true) => "forbidden",
+            _ => return None,
+        };
+        Some(Diagnostic {
+            span: self.span.clone(),
+            message: format!("@{} is {problem}", self.tag),
+        })
     }
 
-    /// Check `@notice`, appending a diagnostic to the provided vector if needed.
+    /// Check the tag, appending a diagnostic to the provided vector if needed.
     ///
     /// This is more efficient than [`check`](Self::check) when collecting diagnostics into an existing vector.
     pub fn check_into(&self, out: &mut Vec<Diagnostic>) {
         if let Some(diag) = self.check() {
             out.push(diag);
-        }
-    }
-
-    /// Check notice in case the rule is [`Req::Required`]
-    fn check_required(&self) -> Option<Diagnostic> {
-        if let Some(natspec) = self.natspec
-            && natspec.has_notice()
-        {
-            None
-        } else {
-            Some(Diagnostic {
-                span: self.span.clone(),
-                message: "@notice is missing".to_string(),
-            })
-        }
-    }
-
-    /// Check notice in case the rule is [`Req::Forbidden`]
-    fn check_forbidden(&self) -> Option<Diagnostic> {
-        if let Some(natspec) = self.natspec
-            && natspec.has_notice()
-        {
-            Some(Diagnostic {
-                span: self.span.clone(),
-                message: "@notice is forbidden".to_string(),
-            })
-        } else {
-            None
-        }
-    }
-}
-
-/// Dev `NatSpec` checker.
-#[derive(Debug, Clone, bon::Builder)]
-pub struct CheckDev<'a> {
-    /// The parsed [`NatSpec`], if any
-    natspec: &'a Option<NatSpec>,
-    /// The rule to apply for `@dev`
-    rule: Req,
-    /// The span of the source item
-    span: &'a TextRange,
-}
-
-impl CheckDev<'_> {
-    /// Check if the `@dev` presence matches the requirements (`Req::Required` or `Req::Forbidden`) and generate a
-    /// diagnostic if it doesn't.
-    #[must_use]
-    pub fn check(&self) -> Option<Diagnostic> {
-        match self.rule {
-            Req::Ignored => None,
-            Req::Required => self.check_required(),
-            Req::Forbidden => self.check_forbidden(),
-        }
-    }
-
-    /// Check `@dev`, appending a diagnostic to the provided vector if needed.
-    ///
-    /// This is more efficient than [`check`](Self::check) when collecting diagnostics into an existing vector.
-    pub fn check_into(&self, out: &mut Vec<Diagnostic>) {
-        if let Some(diag) = self.check() {
-            out.push(diag);
-        }
-    }
-
-    /// Check dev in case the rule is [`Req::Required`]
-    fn check_required(&self) -> Option<Diagnostic> {
-        if let Some(natspec) = self.natspec
-            && natspec.has_dev()
-        {
-            None
-        } else {
-            Some(Diagnostic {
-                span: self.span.clone(),
-                message: "@dev is missing".to_string(),
-            })
-        }
-    }
-
-    /// Check dev in case the rule is [`Req::Forbidden`]
-    fn check_forbidden(&self) -> Option<Diagnostic> {
-        if let Some(natspec) = self.natspec
-            && natspec.has_dev()
-        {
-            Some(Diagnostic {
-                span: self.span.clone(),
-                message: "@dev is forbidden".to_string(),
-            })
-        } else {
-            None
-        }
-    }
-}
-
-/// Title `NatSpec` checker.
-#[derive(Debug, Clone, bon::Builder)]
-pub struct CheckTitle<'a> {
-    /// The parsed [`NatSpec`], if any
-    natspec: &'a Option<NatSpec>,
-    /// The rule to apply for `@title`
-    rule: Req,
-    /// The span of the source item
-    span: &'a TextRange,
-}
-
-impl CheckTitle<'_> {
-    /// Check if the `@title` presence matches the requirements (`Req::Required` or `Req::Forbidden`) and generate a
-    /// diagnostic if it doesn't.
-    #[must_use]
-    pub fn check(&self) -> Option<Diagnostic> {
-        match self.rule {
-            Req::Ignored => None,
-            Req::Required => self.check_required(),
-            Req::Forbidden => self.check_forbidden(),
-        }
-    }
-
-    /// Check `@title`, appending a diagnostic to the provided vector if needed.
-    ///
-    /// This is more efficient than [`check`](Self::check) when collecting diagnostics into an existing vector.
-    pub fn check_into(&self, out: &mut Vec<Diagnostic>) {
-        if let Some(diag) = self.check() {
-            out.push(diag);
-        }
-    }
-
-    /// Check title in case the rule is [`Req::Required`]
-    fn check_required(&self) -> Option<Diagnostic> {
-        if let Some(natspec) = self.natspec
-            && natspec.has_title()
-        {
-            None
-        } else {
-            Some(Diagnostic {
-                span: self.span.clone(),
-                message: "@title is missing".to_string(),
-            })
-        }
-    }
-
-    /// Check title in case the rule is [`Req::Forbidden`]
-    fn check_forbidden(&self) -> Option<Diagnostic> {
-        if let Some(natspec) = self.natspec
-            && natspec.has_title()
-        {
-            Some(Diagnostic {
-                span: self.span.clone(),
-                message: "@title is forbidden".to_string(),
-            })
-        } else {
-            None
-        }
-    }
-}
-
-/// Author `NatSpec` checker.
-#[derive(Debug, Clone, bon::Builder)]
-pub struct CheckAuthor<'a> {
-    /// The parsed [`NatSpec`], if any
-    natspec: &'a Option<NatSpec>,
-    /// The rule to apply for `@author`
-    rule: Req,
-    /// The span of the source item
-    span: &'a TextRange,
-}
-
-impl CheckAuthor<'_> {
-    /// Check if the `@author` presence matches the requirements (`Req::Required` or `Req::Forbidden`) and generate a
-    /// diagnostic if it doesn't.
-    #[must_use]
-    pub fn check(&self) -> Option<Diagnostic> {
-        match self.rule {
-            Req::Ignored => None,
-            Req::Required => self.check_required(),
-            Req::Forbidden => self.check_forbidden(),
-        }
-    }
-
-    /// Check `@author`, appending a diagnostic to the provided vector if needed.
-    ///
-    /// This is more efficient than [`check`](Self::check) when collecting diagnostics into an existing vector.
-    pub fn check_into(&self, out: &mut Vec<Diagnostic>) {
-        if let Some(diag) = self.check() {
-            out.push(diag);
-        }
-    }
-
-    /// Check author in case the rule is [`Req::Required`]
-    fn check_required(&self) -> Option<Diagnostic> {
-        if let Some(natspec) = self.natspec
-            && natspec.has_author()
-        {
-            None
-        } else {
-            Some(Diagnostic {
-                span: self.span.clone(),
-                message: "@author is missing".to_string(),
-            })
-        }
-    }
-
-    /// Check author in case the rule is [`Req::Forbidden`]
-    fn check_forbidden(&self) -> Option<Diagnostic> {
-        if let Some(natspec) = self.natspec
-            && natspec.has_author()
-        {
-            Some(Diagnostic {
-                span: self.span.clone(),
-                message: "@author is forbidden".to_string(),
-            })
-        } else {
-            None
         }
     }
 }
@@ -873,14 +659,16 @@ impl CheckNoticeAndDev<'_> {
 
     /// Check `@notice` and `@dev` separately according to their respective rules
     fn check_separately(&self, out: &mut Vec<Diagnostic>) {
-        CheckNotice::builder()
+        CheckTag::builder()
             .natspec(self.natspec)
+            .tag(Tag::Notice)
             .rule(self.notice_rule)
             .span(self.span)
             .build()
             .check_into(out);
-        CheckDev::builder()
+        CheckTag::builder()
             .natspec(self.natspec)
+            .tag(Tag::Dev)
             .rule(self.dev_rule)
             .span(self.span)
             .build()
@@ -892,9 +680,39 @@ impl CheckNoticeAndDev<'_> {
 mod tests {
     use similar_asserts::assert_eq;
 
-    use crate::config::{BaseConfig, FunctionRules, NoticeDevRules};
+    use crate::{
+        config::{BaseConfig, FunctionRules, NoticeDevRules},
+        natspec::parse_comment,
+    };
 
     use super::*;
+
+    #[test]
+    fn test_tag() {
+        let natspec = Some(parse_comment(&mut "/// @title Foo").unwrap());
+        let span = TextRange::default();
+        let check = |natspec: &Option<NatSpec>, rule: Req| {
+            CheckTag::builder()
+                .natspec(natspec)
+                .tag(Tag::Title)
+                .rule(rule)
+                .span(&span)
+                .build()
+                .check()
+                .map(|d| d.message)
+        };
+        assert_eq!(
+            check(&natspec, Req::Forbidden).as_deref(),
+            Some("@title is forbidden")
+        );
+        assert_eq!(
+            check(&None, Req::Required).as_deref(),
+            Some("@title is missing")
+        );
+        assert_eq!(check(&natspec, Req::Required), None);
+        assert_eq!(check(&None, Req::Forbidden), None);
+        assert_eq!(check(&natspec, Req::Ignored), None);
+    }
 
     #[test]
     fn test_validation_options_default() {

@@ -301,33 +301,18 @@ impl Extract for &solar_parse::ast::ItemContract<'_> {
     fn extract_definition(self, item: &Item, visitor: &mut LintspecVisitor) -> Option<Definition> {
         let name = INTERNER.get_or_intern(self.name.as_str());
 
-        let (natspec, span) = match extract_natspec(&item.docs, visitor, &[]) {
-            Ok(extracted) => {
-                let end_bases = self
-                    .bases
-                    .last()
-                    .map_or(self.name.span.hi(), |b| b.span().hi());
-                let end_specifiers = self
-                    .layout
-                    .as_ref()
-                    .map_or(self.name.span.hi(), |l| l.span.hi());
-                let contract_end = end_bases.max(end_specifiers);
-                extracted.map_or_else(
-                    || {
-                        (
-                            None,
-                            visitor.span_to_textrange(item.span.with_hi(contract_end)),
-                        )
-                    },
-                    |(natspec, doc_span)| {
-                        // If there are natspec in a contract, take the whole doc and contract header as span
-                        (
-                            Some(natspec),
-                            visitor.span_to_textrange(doc_span.with_hi(contract_end)),
-                        )
-                    },
-                )
-            }
+        let end_bases = self
+            .bases
+            .last()
+            .map_or(self.name.span.hi(), |b| b.span().hi());
+        let end_specifiers = self
+            .layout
+            .as_ref()
+            .map_or(self.name.span.hi(), |l| l.span.hi());
+        // the span covers the docs and the contract header
+        let header = item.span.with_hi(end_bases.max(end_specifiers));
+        let (natspec, span) = match extract_natspec(&item.docs, header, visitor, &[]) {
+            Ok(extracted) => extracted,
             Err(e) => return Some(Definition::NatspecParsingError(e.into_inner())),
         };
 
@@ -359,17 +344,10 @@ impl Extract for &solar_parse::ast::ItemFunction<'_> {
         let params = variable_definitions_to_identifiers(Some(&self.header.parameters), visitor);
 
         let returns = variable_definitions_to_identifiers(self.header.returns.as_ref(), visitor);
-        let (natspec, span) = match extract_natspec(&item.docs, visitor, &returns) {
-            Ok(extracted) => extracted.map_or_else(
-                || (None, visitor.span_to_textrange(self.header.span)),
-                |(natspec, doc_span)| {
-                    // If there are natspec in a fn, take the whole doc and fn header as span
-                    (
-                        Some(natspec),
-                        visitor.span_to_textrange(doc_span.with_hi(self.header.span.hi())),
-                    )
-                },
-            ),
+        // the span covers the docs and the function header
+        let (natspec, span) = match extract_natspec(&item.docs, self.header.span, visitor, &returns)
+        {
+            Ok(extracted) => extracted,
             Err(e) => return Some(Definition::NatspecParsingError(e.into_inner())),
         };
 
@@ -423,16 +401,8 @@ impl Extract for &solar_parse::ast::ItemFunction<'_> {
 
 impl Extract for &solar_parse::ast::VariableDefinition<'_> {
     fn extract_definition(self, item: &Item, visitor: &mut LintspecVisitor) -> Option<Definition> {
-        let (natspec, span) = match extract_natspec(&item.docs, visitor, &[]) {
-            Ok(extracted) => extracted.map_or_else(
-                || (None, visitor.span_to_textrange(item.span)),
-                |(natspec, doc_span)| {
-                    (
-                        Some(natspec),
-                        visitor.span_to_textrange(doc_span.with_hi(item.span.hi())),
-                    )
-                },
-            ),
+        let (natspec, span) = match extract_natspec(&item.docs, item.span, visitor, &[]) {
+            Ok(extracted) => extracted,
             Err(e) => return Some(Definition::NatspecParsingError(e.into_inner())),
         };
 
@@ -469,16 +439,8 @@ impl Extract for &solar_parse::ast::ItemStruct<'_> {
             })
             .collect();
 
-        let (natspec, span) = match extract_natspec(&item.docs, visitor, &[]) {
-            Ok(extracted) => extracted.map_or_else(
-                || (None, visitor.span_to_textrange(item.span)),
-                |(natspec, doc_span)| {
-                    (
-                        Some(natspec),
-                        visitor.span_to_textrange(doc_span.with_hi(item.span.hi())),
-                    )
-                },
-            ),
+        let (natspec, span) = match extract_natspec(&item.docs, item.span, visitor, &[]) {
+            Ok(extracted) => extracted,
             Err(e) => return Some(Definition::NatspecParsingError(e.into_inner())),
         };
 
@@ -506,16 +468,8 @@ impl Extract for &solar_parse::ast::ItemEnum<'_> {
             })
             .collect();
 
-        let (natspec, span) = match extract_natspec(&item.docs, visitor, &[]) {
-            Ok(extracted) => extracted.map_or_else(
-                || (None, visitor.span_to_textrange(item.span)),
-                |(natspec, doc_span)| {
-                    (
-                        Some(natspec),
-                        visitor.span_to_textrange(doc_span.with_hi(item.span.hi())),
-                    )
-                },
-            ),
+        let (natspec, span) = match extract_natspec(&item.docs, item.span, visitor, &[]) {
+            Ok(extracted) => extracted,
             Err(e) => return Some(Definition::NatspecParsingError(e.into_inner())),
         };
 
@@ -536,16 +490,8 @@ impl Extract for &solar_parse::ast::ItemError<'_> {
     fn extract_definition(self, item: &Item, visitor: &mut LintspecVisitor) -> Option<Definition> {
         let params = variable_definitions_to_identifiers(Some(&self.parameters), visitor);
 
-        let (natspec, span) = match extract_natspec(&item.docs, visitor, &[]) {
-            Ok(extracted) => extracted.map_or_else(
-                || (None, visitor.span_to_textrange(item.span)),
-                |(natspec, doc_span)| {
-                    (
-                        Some(natspec),
-                        visitor.span_to_textrange(doc_span.with_hi(item.span.hi())),
-                    )
-                },
-            ),
+        let (natspec, span) = match extract_natspec(&item.docs, item.span, visitor, &[]) {
+            Ok(extracted) => extracted,
             Err(e) => return Some(Definition::NatspecParsingError(e.into_inner())),
         };
 
@@ -566,16 +512,8 @@ impl Extract for &solar_parse::ast::ItemEvent<'_> {
     fn extract_definition(self, item: &Item, visitor: &mut LintspecVisitor) -> Option<Definition> {
         let params = variable_definitions_to_identifiers(Some(&self.parameters), visitor);
 
-        let (natspec, span) = match extract_natspec(&item.docs, visitor, &[]) {
-            Ok(extracted) => extracted.map_or_else(
-                || (None, visitor.span_to_textrange(item.span)),
-                |(natspec, doc_span)| {
-                    (
-                        Some(natspec),
-                        visitor.span_to_textrange(doc_span.with_hi(item.span.hi())),
-                    )
-                },
-            ),
+        let (natspec, span) = match extract_natspec(&item.docs, item.span, visitor, &[]) {
+            Ok(extracted) => extracted,
             Err(e) => return Some(Definition::NatspecParsingError(e.into_inner())),
         };
 
@@ -660,14 +598,17 @@ fn variable_definitions_to_identifiers(
         .collect()
 }
 
-/// Convert solar's [`DocComments`] into a [`NatSpec`] and [`Span`]
+/// Convert solar's [`DocComments`] into a [`NatSpec`], and get the span of the item
+///
+/// The span is the span of the item, extended to the start of the docs if there are any.
 fn extract_natspec(
     docs: &DocComments,
+    span: Span,
     visitor: &mut LintspecVisitor,
     returns: &[Identifier],
-) -> Result<Option<(NatSpec, Span)>> {
+) -> Result<(Option<NatSpec>, TextRange)> {
     if docs.is_empty() {
-        return Ok(None);
+        return Ok((None, visitor.span_to_textrange(span)));
     }
     let mut combined = NatSpec::default();
 
@@ -707,5 +648,8 @@ fn extract_natspec(
         combined.append(&mut parsed);
     }
 
-    Ok(Some((combined, docs.span())))
+    Ok((
+        Some(combined),
+        visitor.span_to_textrange(docs.span().with_hi(span.hi())),
+    ))
 }
