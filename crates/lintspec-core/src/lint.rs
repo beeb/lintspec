@@ -384,7 +384,8 @@ impl CheckParams<'_> {
     /// Generate diagnostics for wrong number of `@param` comments (missing or more than one)
     fn count_diags(&self, natspec: &NatSpec) -> impl Iterator<Item = Diagnostic> {
         self.counts(natspec).filter_map(|(param, count)| {
-            let name = param.name.map_or("unnamed_param", |n| INTERNER.resolve(n));
+            // unnamed params can't be documented
+            let name = INTERNER.resolve(param.name?);
             match count {
                 0 => Some(Diagnostic {
                     span: param.span.clone(),
