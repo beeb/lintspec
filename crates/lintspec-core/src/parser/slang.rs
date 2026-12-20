@@ -379,9 +379,7 @@ impl Extract for FunctionDefinition {
         let span = span_start..span_end;
         let name = INTERNER.get_or_intern(name.node().unparse().trim());
         let params = extract_params(&params, NonterminalKind::Parameter);
-        let returns = returns
-            .map(|r| extract_params(&r, NonterminalKind::Parameter))
-            .unwrap_or_default();
+        let returns = returns.map_or_default(|r| extract_params(&r, NonterminalKind::Parameter));
         let natspec = extract_comment(&func.clone(), &returns)?;
         let parent = extract_parent_name(func);
 
@@ -422,9 +420,7 @@ impl Extract for ModifierDefinition {
         let span_end = attr.text_range().end.into();
         let span = span_start..span_end;
         let name = INTERNER.get_or_intern(name.node().unparse().trim());
-        let params = params
-            .map(|p| extract_params(&p, NonterminalKind::Parameter))
-            .unwrap_or_default();
+        let params = params.map_or_default(|p| extract_params(&p, NonterminalKind::Parameter));
 
         let natspec = extract_comment(&modifier.clone(), &[])?;
         let parent = extract_parent_name(modifier);

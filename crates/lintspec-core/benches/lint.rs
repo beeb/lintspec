@@ -1,8 +1,9 @@
 #![expect(clippy::unwrap_used)]
-use std::fs::File;
+use std::{fs::File, sync::LazyLock};
 
 use divan::{Bencher, black_box};
 use lintspec_core::{
+    interner::INTERNER,
     lint::{Validate as _, ValidationOptions, lint},
     parser::{Parse as _, ParsedDocument},
 };
@@ -17,6 +18,8 @@ const FILES: &[&str] = &[
 ];
 
 fn main() {
+    // interner is created once per process, we need to do it before we bench
+    LazyLock::force(&INTERNER);
     divan::main();
 }
 
@@ -56,9 +59,7 @@ fn lint_e2e_solar(bencher: Bencher, path: &str) {
 #[cfg(feature = "slang")]
 #[divan::bench(args = FILES)]
 fn lint_e2e_slang(bencher: Bencher, path: &str) {
-    let parser = lintspec_core::parser::slang::SlangParser::builder()
-        .skip_version_detection(true)
-        .build();
+    let parser = lintspec_core::parser::slang::SlangParser::default();
     let options = ValidationOptions::default();
     bencher.bench_local(move || {
         black_box(lint(parser.clone(), path, &options, false).ok());
