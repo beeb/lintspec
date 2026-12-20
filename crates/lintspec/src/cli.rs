@@ -79,14 +79,14 @@ pub struct Args {
     /// Enforce that all public and external items have `@inheritdoc`
     ///
     /// Can be set with `--inheritdoc` (means true), `--inheritdoc=true` or `--inheritdoc=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub inheritdoc: Option<bool>,
 
     /// Enforce that internal functions and modifiers which override a parent have `@inheritdoc`
     ///
     /// Can be set with `--inheritdoc-override` (means true), `--inheritdoc-override=true` or
     /// `--inheritdoc-override=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub inheritdoc_override: Option<bool>,
 
     /// Do not distinguish between `@notice` and `@dev` when considering "required" validation rules.
@@ -96,7 +96,7 @@ pub struct Args {
     /// This flag has no effect if either `dev = "forbidden"` or `notice = "forbidden"`.
     ///
     /// Can be set with `--notice-or-dev` (means true), `--notice-or-dev=true` or `--notice-or-dev=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub notice_or_dev: Option<bool>,
 
     /// Number of parallel workers/threads, or 0 to use the number of logical cores
@@ -112,7 +112,7 @@ pub struct Args {
     ///
     /// Can be set with `--skip-version-detection` (means true), `--skip-version-detection=true` or `--skip-version-detection=false`.
     #[cfg(feature = "slang")]
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub skip_version_detection: Option<bool>,
 
     /// Ignore `@title` for these items (can be used more than once)
@@ -222,7 +222,7 @@ pub struct Args {
     /// Output diagnostics in JSON format
     ///
     /// Can be set with `--json` (means true), `--json=true` or `--json=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub json: Option<bool>,
 
     /// Compact output
@@ -230,25 +230,25 @@ pub struct Args {
     /// If combined with `--json`, the output is minified.
     ///
     /// Can be set with `--compact` (means true), `--compact=true` or `--compact=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub compact: Option<bool>,
 
     /// Sort the results by file path
     ///
     /// Can be set with `--sort` (means true), `--sort=true` or `--sort=false`.
-    #[arg(long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub sort: Option<bool>,
 
     /// Write diagnostics to stdout instead of stderr (when no `--out` file is specified)
     ///
     /// Can be set with `--stdout` (means true), `--stdout=true` or `--stdout=false`.
-    #[arg(short = 's', long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(short = 's', long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub stdout: Option<bool>,
 
     /// Exit with code 0 even when there are diagnostics
     ///
     /// Can be set with `--exit-zero` (means true), `--exit-zero=true` or `--exit-zero=false`.
-    #[arg(short = '0', long, num_args = 0..=1, default_missing_value = "true")]
+    #[arg(short = '0', long, num_args = 0..=1, require_equals = true, default_missing_value = "true")]
     pub exit_zero: Option<bool>,
 
     #[command(subcommand)]
@@ -620,4 +620,17 @@ fn print_report(
         .collect();
     let report: miette::Report = MietteDiagnostic::new(msg).with_labels(labels).into();
     write!(f, "{:?}", report.with_source_code(source))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn test_flag_then_path() {
+        let args = Args::try_parse_from(["lintspec", "--json", "src", "--compact=false"]).unwrap();
+        assert_eq!(args.json, Some(true));
+        assert_eq!(args.compact, Some(false));
+        assert_eq!(args.paths, vec![PathBuf::from("src")]);
+    }
 }
