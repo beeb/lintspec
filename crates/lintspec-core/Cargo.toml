@@ -35,7 +35,6 @@ bon.workspace = true
 clap = { workspace = true, optional = true }
 derive_more.workspace = true
 dunce.workspace = true
-fastrand.workspace = true
 fearless_simd.workspace = true
 fearless_simd_macros.workspace = true
 figment.workspace = true
@@ -50,7 +49,6 @@ solar-parse = { workspace = true, optional = true }
 thiserror.workspace = true
 thiserror-ext.workspace = true
 winnow.workspace = true
-zerocopy.workspace = true
 
 [dev-dependencies]
 divan.workspace = true

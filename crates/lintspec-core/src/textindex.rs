@@ -8,7 +8,6 @@ use derive_more::Add;
 use fearless_simd::{Level, Simd, SimdBase, SimdMask, dispatch, i8x64};
 use fearless_simd_macros::simd;
 use serde::Serialize;
-use zerocopy::transmute_ref;
 
 const SIMD_LANES: usize = 64;
 
@@ -128,15 +127,16 @@ impl Advance {
     #[inline(always)]
     #[expect(clippy::inline_always)]
     #[must_use]
-    fn scan<S: Simd>(simd: S, slice: &[i8], start: usize, next_offset: usize) -> Self {
+    fn scan<S: Simd>(simd: S, slice: &[u8], start: usize, next_offset: usize) -> Self {
         let bytes = &slice[start..next_offset];
-        let arr: [i8; SIMD_LANES] = bytes.first_chunk().copied().unwrap_or_else(|| {
-            // if we have fewer than the required bytes, we pad with `-1` which corresponds to a non-ASCII character
-            let mut arr = [-1; SIMD_LANES];
+        let arr: [u8; SIMD_LANES] = bytes.first_chunk().copied().unwrap_or_else(|| {
+            // if we have fewer than the required bytes, we pad with `0xFF` which is a non-ASCII byte
+            let mut arr = [0xFF; SIMD_LANES];
             arr[0..bytes.len()].copy_from_slice(bytes);
             arr
         });
-        Self::from_chunk(i8x64::load_array(simd, arr))
+        // the SIMD code works on signed bytes, where non-ASCII bytes are negative
+        Self::from_chunk(i8x64::load_array(simd, arr.map(u8::cast_signed)))
     }
 
     /// Scan a chunk of text and compute how to advance the `TextIndex`
@@ -261,8 +261,7 @@ fn compute_indices_simd<S: Simd>(simd: S, source: &str, offsets: &[usize]) -> Ve
     let Some(mut next_offset) = ofs_iter.next() else {
         return text_indices;
     };
-    // need to cast the bytes to `i8` to work with SIMD instructions from `wide`.
-    let bytes: &[i8] = transmute_ref!(source.as_bytes());
+    let bytes = source.as_bytes();
     'outer: loop {
         // process ASCII chunks with SIMD
         loop {
@@ -277,7 +276,7 @@ fn compute_indices_simd<S: Simd>(simd: S, source: &str, offsets: &[usize]) -> Ve
                     None => break 'outer, // all interesting offsets have been found
                 };
             }
-            if bytes[current.utf8] < 0 {
+            if !bytes[current.utf8].is_ascii() {
                 // a non-ASCII character was found, let's go to char-by-char processing
                 break;
             }
@@ -326,7 +325,7 @@ mod tests {
         dispatch!(Level::new(), simd => Advance::from_chunk(i8x32::load_array(simd, chunk)))
     }
 
-    fn scan(slice: &[i8], start: usize, next_offset: usize) -> Advance {
+    fn scan(slice: &[u8], start: usize, next_offset: usize) -> Advance {
         dispatch!(Level::new(), simd => Advance::scan(simd, slice, start, next_offset))
     }
 
@@ -440,11 +439,7 @@ mod tests {
 
     #[test]
     fn test_advance_next_offset() {
-        let chunk: Vec<_> = b"abcdabcdabcdabcdabcdabcdabcdabcd"
-            .iter()
-            .map(|b| *b as i8)
-            .collect();
-        let advance = scan(chunk.as_slice(), 0, 28);
+        let advance = scan(b"abcdabcdabcdabcdabcdabcdabcdabcd", 0, 28);
         assert_eq!(
             advance,
             Advance {
@@ -457,11 +452,7 @@ mod tests {
 
     #[test]
     fn test_advance_next_offset_newline() {
-        let chunk: Vec<_> = b"abcdabcdabcdabc\nabcdabcdabc\nabcd"
-            .iter()
-            .map(|b| *b as i8)
-            .collect();
-        let advance = scan(chunk.as_slice(), 0, 28);
+        let advance = scan(b"abcdabcdabcdabc\nabcdabcdabc\nabcd", 0, 28);
         assert_eq!(
             advance,
             Advance {
