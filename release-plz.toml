@@ -1,8 +1,6 @@
 [workspace]
 changelog_config = "cliff.toml"
 dependencies_update = true
-# baseline 0.20.0 no longer builds since solar-parse 0.3.1, see paradigmxyz/solar#2876
-semver_check = false
 git_release_enable = false  # will use cargo-dist for that
 
 [[package]]
