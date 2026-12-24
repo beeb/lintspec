@@ -2,7 +2,7 @@
 
 [package]
 name = "lintspec"
-version = "0.21.0"
+version = "0.21.1"
 edition.workspace = true
 rust-version.workspace = true
 description = "A blazingly fast linter for NatSpec comments in Solidity code"
