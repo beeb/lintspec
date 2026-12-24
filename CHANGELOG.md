@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 
+## [0.21.1] - 2026-12-24
+
+### Changed
+
+- move changelog ([#282](https://github.com/beeb/lintspec/pull/282)) - ([f4ef014](https://github.com/beeb/lintspec/commit/f4ef0145bb90adc88778e19b43b8e25aec478d87))
+
+
+
+
+**Full Changelog**: [0.21.0...0.21.1](https://github.com/beeb/lintspec/compare/v0.21.0...v0.21.1)
+
+
 ## [0.21.0] - 2026-12-20
 
 ### Added
