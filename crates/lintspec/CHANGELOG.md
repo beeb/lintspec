@@ -3,6 +3,27 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 
+## [0.21.0] - 2026-12-20
+
+### Added
+
+- **(cli)** [**breaking**] require equal for optional flag values ([#274](https://github.com/beeb/lintspec/pull/274)) - ([50e4f5c](https://github.com/beeb/lintspec/commit/50e4f5c5009ebf096d421a681bd2eb77d56e7ddb))
+- **(files)** [**breaking**] always sort and deduplicate found files ([#273](https://github.com/beeb/lintspec/pull/273)) - ([b74cae0](https://github.com/beeb/lintspec/commit/b74cae0bfa68e6ec407aa3aca7778eac095a00f1))
+
+### Changed
+
+- [**breaking**] update MSRV and dependencies ([#266](https://github.com/beeb/lintspec/pull/266)) - ([03418c4](https://github.com/beeb/lintspec/commit/03418c42f4c2ed09cd41731df56b2d51bc0d3142))
+
+### Removed
+
+- [**breaking**] remove the slang parser backend ([#277](https://github.com/beeb/lintspec/pull/277)) - ([dacb1cb](https://github.com/beeb/lintspec/commit/dacb1cb5fe87001689d2b3f588c4e08963d139f0))
+
+
+
+
+**Full Changelog**: [0.20.0...0.21.0](https://github.com/beeb/lintspec/compare/v0.20.0...v0.21.0)
+
+
 ## [0.20.0] - 2026-11-02
 
 ### Changed
