@@ -311,7 +311,7 @@ macro_rules! cli_rule_override {
 }
 
 /// Read the configuration from config file, environment variables and parsed CLI arguments (passed as argument)
-pub fn read_config(args: Args) -> Result<Config, Box<figment::Error>> {
+pub fn read_config(args: Args) -> Result<Config, figment::Error> {
     let config_path = args
         .config
         .or_else(|| env::var("LS_CONFIG_PATH").ok().map(Into::into));

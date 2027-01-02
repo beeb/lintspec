@@ -376,8 +376,8 @@ impl Default for Config {
 }
 
 impl Config {
-    pub fn from(provider: impl Provider) -> Result<Config, Box<figment::Error>> {
-        Figment::from(provider).extract().map_err(Box::new)
+    pub fn from(provider: impl Provider) -> Result<Config, figment::Error> {
+        Figment::from(provider).extract()
     }
 
     /// Create a Figment which reads the config from the default file and environment variables
@@ -388,7 +388,9 @@ impl Config {
             .admerge(Env::prefixed("LS_").split("_").map(|k| {
                 // special case for parameters with an underscore in the name
                 match k.as_str() {
+                    "LINTSPEC.INHERITDOC.OVERRIDE" => "LINTSPEC.INHERITDOC_OVERRIDE".into(),
                     "LINTSPEC.NOTICE.OR.DEV" => "LINTSPEC.NOTICE_OR_DEV".into(),
+                    "OUTPUT.EXIT.ZERO" => "OUTPUT.EXIT_ZERO".into(),
                     _ => k.into(),
                 }
             }))
@@ -408,6 +410,7 @@ impl Provider for Config {
 
 #[cfg(test)]
 mod tests {
+    use figment::Jail;
     use similar_asserts::assert_eq;
 
     use super::*;
@@ -430,5 +433,20 @@ mod tests {
         assert_eq!(BaseConfig::default(), BaseConfig::builder().build());
         assert_eq!(OutputConfig::default(), OutputConfig::builder().build());
         assert_eq!(Config::default(), Config::builder().build());
+    }
+
+    #[test]
+    fn test_env_underscore() {
+        Jail::expect_with(|jail| {
+            jail.set_env("LS_LINTSPEC_INHERITDOC_OVERRIDE", true);
+            jail.set_env("LS_LINTSPEC_NOTICE_OR_DEV", true);
+            jail.set_env("LS_OUTPUT_EXIT_ZERO", true);
+
+            let config: Config = Config::figment(None).extract()?;
+            assert!(config.lintspec.inheritdoc_override);
+            assert!(config.lintspec.notice_or_dev);
+            assert!(config.output.exit_zero);
+            Ok(())
+        });
     }
 }
