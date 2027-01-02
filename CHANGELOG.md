@@ -3,6 +3,19 @@
 All notable changes to this project will be documented in this file. See [conventional commits](https://www.conventionalcommits.org/) for commit guidelines.
 
 
+## [0.22.0] - 2027-01-02
+
+### Changed
+
+- **(deps)** [**breaking**] update figment to 0.11 ([#285](https://github.com/beeb/lintspec/pull/285)) - ([7fdc4b9](https://github.com/beeb/lintspec/commit/7fdc4b93fdbadf83d90aecabd5a7b79ff091ea82))
+- move changelog ([#282](https://github.com/beeb/lintspec/pull/282)) - ([f4ef014](https://github.com/beeb/lintspec/commit/f4ef0145bb90adc88778e19b43b8e25aec478d87))
+
+
+
+
+**Full Changelog**: [0.21.0...0.22.0](https://github.com/beeb/lintspec/compare/v0.21.0...v0.22.0)
+
+
 ## [0.21.0] - 2026-12-20
 
 ### Added
